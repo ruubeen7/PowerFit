@@ -4,8 +4,30 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * DAO (Data Access Object) para la entidad {@link Inscripcion}.
+ * <p>
+ * Gestiona el acceso a la tabla {@code inscripciones} de la base de datos.
+ * Ofrece operaciones de inserción, consulta del historial por socio,
+ * listado general y eliminación. El historial usa {@code JOIN} con tres
+ * tablas para mostrar nombres legibles en lugar de IDs numéricos.
+ *  Todas las operaciones usan {@link PreparedStatement} para evitar
+ *  inyección SQL y cierran los recursos automáticamente al terminar.
+ * </p>
+ *
+ * @author Rubén Fernández
+ * @version 1.0
+ */
 public class InscripcionDAO {
 
+    /**
+     * Inserta una nueva inscripción en la tabla {@code inscripciones}.
+     * <p>
+     * El ID del objeto se ignora; MySQL lo genera con AUTO_INCREMENT.
+     * </p>
+     *
+     * @param i objeto {@link Inscripcion} con los datos a insertar
+     */
     public void insertar(Inscripcion i) {
         // Los ? son parámetros que se rellenan después.
         String sql = "INSERT INTO inscripciones (id_socio, id_actividad, id_entrenador, fecha, importe) VALUES (?,?,?,?,?)";
@@ -27,6 +49,16 @@ public class InscripcionDAO {
         }
     }
 
+    /**
+     * Muestra por pantalla el historial de inscripciones de un socio.
+     * <p>
+     * Realiza un {@code JOIN} con {@code socios}, {@code actividades} y
+     * {@code entrenadores} para mostrar nombres en lugar de IDs numéricos.
+     * No construye objetos porque los datos solo se usan para visualizarlos.
+     * </p>
+     *
+     * @param idSocio identificador del socio cuyo historial se consulta
+     */
     public void historialSocio(int idSocio) {
         // JOIN con tres tablas para mostrar los nombres como String en vez de IDs numéricos
         String sql = "SELECT i.id, s.nombre AS socio, a.nombre AS actividad, " +
@@ -47,7 +79,6 @@ public class InscripcionDAO {
             // rs.next() avanza una fila y devuelve false cuando ya no hay más
             while (rs.next()) {
                 hayResultados = true;
-                // Imprimimos directamente, en este DAO no necesitamos construir objetos porque no los vamos a manipular
                 System.out.println("──────────────────────────────────────");
                 System.out.println("ID Inscripción : " + rs.getInt("id"));
                 System.out.println("Socio          : " + rs.getString("socio"));
@@ -66,6 +97,11 @@ public class InscripcionDAO {
         }
     }
 
+    /**
+     * Recupera todas las inscripciones de la tabla {@code inscripciones}.
+     *
+     * @return lista con todas las inscripciones; vacía si no hay ninguna o si ocurre un error
+     */
     public List<Inscripcion> listarTodas() {
         // Lista vacía donde meteremos las inscripciones que traigamos de la base de datos.
         List<Inscripcion> lista = new ArrayList<>();
@@ -95,6 +131,11 @@ public class InscripcionDAO {
         return lista;
     }
 
+    /**
+     * Elimina una inscripción de la tabla {@code inscripciones} por su identificador.
+     *
+     * @param id identificador de la inscripción a eliminar
+     */
     public void eliminar(int id) {
         // Solo necesitamos el ID para saber qué inscripción borrar
         String sql = "DELETE FROM inscripciones WHERE id = ?";

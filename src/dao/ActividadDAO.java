@@ -5,9 +5,30 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * DAO (Data Access Object) para la entidad {@link Actividad}.
+ * <p>
+ * Implementa {@link Gestionable}, que obliga a proporcionar {@code insertar()}, {@code listarTodos()}
+ * y {@code eliminar()}. Añade además {@code listarPorCategoria()}, {@code actualizar()} y
+ * {@code contarInscritos()} para cubrir todas las necesidades del negocio.
+ Todas las operaciones usan sentencias preparadas para evitar
+ * inyección SQL y cierran los recursos automáticamente al terminar.
+ * </p>
+ *
+ * @author Rubén Fernández
+ * @version 1.0
+ */
 // Implementa Gestionable<Actividad>, que obliga a tener insertar(), listarTodos() y eliminar().
 public class ActividadDAO implements Gestionable<Actividad> {
 
+    /**
+     * Inserta una nueva actividad en la tabla {@code actividades}.
+     * <p>
+     * El ID del objeto se ignora; MySQL lo genera con AUTO_INCREMENT.
+     * </p>
+     *
+     * @param a objeto {@link Actividad} con los datos a insertar
+     */
     public void insertar(Actividad a) {
         // Los ? son parámetros que se rellenan después.
         String sql = "INSERT INTO actividades (nombre, horario, duracion, aforo_maximo, nivel_dificultad, precio, categoria, id_entrenador, id_categoria) VALUES (?,?,?,?,?,?,?,?,?)";
@@ -33,6 +54,11 @@ public class ActividadDAO implements Gestionable<Actividad> {
         }
     }
 
+    /**
+     * Recupera todas las actividades de la tabla {@code actividades}.
+     *
+     * @return lista con todas las actividades; vacía si no hay ninguna o si ocurre un error
+     */
     public List<Actividad> listarTodos() {
         // Lista vacía donde meteremos las actividades que traigamos de MySQL
         List<Actividad> lista = new ArrayList<>();
@@ -66,6 +92,12 @@ public class ActividadDAO implements Gestionable<Actividad> {
         return lista;
     }
 
+    /**
+     * Recupera las actividades que pertenecen a una categoría concreta.
+     *
+     * @param categoria nombre de la categoría a filtrar (ej. "cardio", "fuerza")
+     * @return lista de actividades de esa categoría; vacía si no hay ninguna
+     */
     public List<Actividad> listarPorCategoria(String categoria) {
         // Lista vacía donde meteremos solo las actividades de esa categoría
         List<Actividad> lista = new ArrayList<>();
@@ -100,6 +132,10 @@ public class ActividadDAO implements Gestionable<Actividad> {
         return lista;
     }
 
+    /**
+     * Actualiza los campos modificables de una actividad existente.
+     * @param a objeto {@link Actividad} con los nuevos datos (debe tener el ID correcto)
+     */
     public void actualizar(Actividad a) {
         // Set primero con los valores nuevos, WHERE al final para añadirlo a la actividad correcta
         // Sin el WHERE id=? se modificarían todas las actividades a la vez
@@ -124,6 +160,15 @@ public class ActividadDAO implements Gestionable<Actividad> {
         }
     }
 
+    /**
+     * Elimina una actividad de la tabla {@code actividades} por su identificador.
+     * <p>
+     * El {@code ON DELETE CASCADE} de la BD borra automáticamente las
+     * inscripciones y reservas asociadas a esta actividad.
+     * </p>
+     *
+     * @param id identificador de la actividad a eliminar
+     */
     public void eliminar(int id) {
         // Solo necesitamos el ID para saber qué actividad borrar
         String sql = "DELETE FROM actividades WHERE id = ?";
@@ -133,8 +178,6 @@ public class ActividadDAO implements Gestionable<Actividad> {
             ps.setInt(1, id);
             // executeUpdate también se usa para DELETE, igual que para INSERT y UPDATE
             ps.executeUpdate();
-            // El ON DELETE CASCADE de la BBDD borra automáticamente
-            // las inscripciones y reservas asociadas a esta actividad
             System.out.println("Actividad eliminada correctamente.");
 
         } catch (SQLException e) {
@@ -142,6 +185,17 @@ public class ActividadDAO implements Gestionable<Actividad> {
         }
     }
 
+    /**
+     * Cuenta el número de socios inscritos en una actividad concreta.
+     * <p>
+     * Ejecuta un {@code COUNT(*)} sobre la tabla {@code inscripciones}.
+     * Usado por {@link dao.ActividadDAO} y el controlador de inscripciones
+     * para comprobar si quedan plazas antes de permitir una nueva inscripción.
+     * </p>
+     *
+     * @param idActividad identificador de la actividad
+     * @return número de inscritos; {@code 0} si falla la consulta
+     */
     public int contarInscritos(int idActividad) {
         // COUNT(*) devuelve cuántas filas hay en inscripciones para esa actividad
         String sql = "SELECT COUNT(*) FROM inscripciones WHERE id_actividad = ?";

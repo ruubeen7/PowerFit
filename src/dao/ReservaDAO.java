@@ -4,11 +4,32 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * DAO (Data Access Object) para la entidad {@link Reserva}.
+ * <p>
+ * Gestiona el acceso a la tabla {@code reservas} de la base de datos.
+ * Ofrece operaciones para insertar reservas, listarlas todas, cambiar
+ * su estado, mostrar las de un socio concreto y cancelarlas.
+ *Todas las operaciones usan {@link PreparedStatement} para evitar
+ * inyección SQL y cierran los recursos automáticamente al terminar.
+ * </p>
+ *
+ * @author Rubén Fernández
+ * @version 1.0
+ */
 public class ReservaDAO {
 
+    /**
+     * Inserta una nueva reserva en la tabla {@code reservas}.
+     * <p>
+     * El estado siempre llega como {@code "pendiente"} porque así lo
+     * fija el controlador. El ID se ignora; MySQL lo genera con AUTO_INCREMENT.
+     * </p>
+     *
+     * @param r objeto {@link Reserva} con los datos a insertar
+     */
     public void insertar(Reserva r) {
         // Los ? son parámetros que se rellenan después.
-        // El estado siempre empieza como "pendiente", ya que asi lo fija el controlador
         String sql = "INSERT INTO reservas (id_socio, id_actividad, fecha, estado) VALUES (?,?,?,?)";
         // Abrimos conexión y PreparedStatement, si algo falla, java los cierra solo
         try (Connection con = ConexionBD.getConexion();
@@ -27,6 +48,15 @@ public class ReservaDAO {
         }
     }
 
+    /**
+     * Recupera todas las reservas de la tabla {@code reservas}.
+     * <p>
+     * Usado por el controlador para filtrar con {@code stream()} las
+     * reservas pendientes y construir la cola FIFO.
+     * </p>
+     *
+     * @return lista con todas las reservas; vacía si no hay ninguna o si ocurre un error
+     */
     public List<Reserva> listarTodas() {
         // Lista vacía donde meteremos las reservas que traigamos de la base de datos.
         List<Reserva> lista = new ArrayList<>();
@@ -55,9 +85,18 @@ public class ReservaDAO {
         return lista;
     }
 
+    /**
+     * Actualiza el estado de una reserva al valor indicado.
+     * <p>
+     * El {@code WHERE id=?} garantiza que solo se modifica la reserva
+     * indicada; sin él se cambiaría el estado de todas las reservas.
+     * </p>
+     *
+     * @param idReserva   identificador de la reserva a modificar
+     * @param nuevoEstado nuevo estado a establecer (ej. {@code "confirmada"})
+     */
     public void cambiarEstado(int idReserva, String nuevoEstado) {
         // SET primero con el nuevo estado, WHERE al final para apuntar a la reserva correcta
-        // Sin el WHERE id=? se modificarían todas las reservas a la vez
         String sql = "UPDATE reservas SET estado = ? WHERE id = ?";
         // Abrimos conexión y PreparedStatement, si algo falla, java los cierra solo
         try (Connection con = ConexionBD.getConexion();
@@ -75,8 +114,16 @@ public class ReservaDAO {
         }
     }
 
+    /**
+     * Muestra por pantalla las reservas de un socio concreto, ordenadas por fecha.
+     * <p>
+     * Realiza un {@code JOIN} con {@code actividades} para mostrar el nombre
+     * de la actividad en lugar de su ID numérico.
+     * </p>
+     *
+     * @param idSocio identificador del socio cuyas reservas se consultan
+     */
     public void reservasSocio(int idSocio) {
-        // JOIN con actividades para mostrar el nombre en vez del id_actividad
         // ORDER BY r.fecha muestra las reservas en orden cronológico
         String sql = "SELECT r.id, a.nombre AS actividad, r.fecha, r.estado " +
                 "FROM reservas r " +
@@ -107,6 +154,15 @@ public class ReservaDAO {
         }
     }
 
+    /**
+     * Cancela una reserva estableciendo su estado a {@code "cancelada"}.
+     * <p>
+     * El estado se fija directamente en el SQL sin necesidad de pasarlo
+     * como parámetro, a diferencia de {@link #cambiarEstado(int, String)}.
+     * </p>
+     *
+     * @param idReserva identificador de la reserva a cancelar
+     */
     public void cancelar(int idReserva) {
         // Solo necesitamos el ID para saber qué reserva cancelar
         // El estado se fija directamente a 'cancelada' en el propio SQL

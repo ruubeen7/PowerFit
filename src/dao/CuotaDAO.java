@@ -4,8 +4,26 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * DAO (Data Access Object) para la entidad {@link Cuota}.
+ * <p>
+ * Gestiona el acceso a la tabla {@code cuotas} de la base de datos.
+ * Ofrece operaciones para insertar cuotas, marcarlas como pagadas,
+ * consultar las pendientes, obtener el historial de un socio y
+ * recuperar el importe de la última cuota (usado para determinar el plan).
+ Todas las operaciones usan {@link PreparedStatement} para evitar
+ * inyección SQL y cierran los recursos automáticamente al terminar.
+ * </p>
+ *
+ * @author Rubén Fernández
+ * @version 1.0
+ */
 public class CuotaDAO {
 
+    /**
+     * Inserta una nueva cuota en la tabla {@code cuotas}.
+     * @param c objeto {@link Cuota} con los datos a insertar
+     */
     public void insertar(Cuota c) {
         // Los ? son parámetros que se rellenan después.
         String sql = "INSERT INTO cuotas (id_socio, mes, anio, importe, pagada, fecha_pago) VALUES (?,?,?,?,?,?)";
@@ -36,13 +54,21 @@ public class CuotaDAO {
         }
     }
 
+    /**
+     * Marca una cuota como pagada y establece la fecha de pago a la fecha actual.
+     * <p>
+     * Usa {@code LocalDate.now().toString()} para generar el formato
+     * {@code AAAA-MM-DD} que MySQL espera en columnas de tipo {@code DATE}.
+     * </p>
+     *
+     * @param idCuota identificador de la cuota a marcar como pagada
+     */
     public void marcarComoPagada(int idCuota) {
         // set primero con los valores nuevos, WHERE al final para asignarlo a la cuota correcta
         String sql = "UPDATE cuotas SET pagada = 1, fecha_pago = ? WHERE id = ?";
         // Abrimos conexión y PreparedStatement, si algo falla, java los cierra solo
         try (Connection con = ConexionBD.getConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            // LocalDate.now().toString() genera el formato "AAAA-MM-DD" que MySQL espera
             ps.setString(1, java.time.LocalDate.now().toString());
             // El WHERE va siempre al final, es el último ?
             ps.setInt(2, idCuota);
@@ -54,10 +80,14 @@ public class CuotaDAO {
         }
     }
 
+    /**
+     * Muestra por pantalla todas las cuotas que aún no han sido pagadas.
+     * <p>
+     * Realiza un {@code JOIN} con {@code socios} para mostrar el nombre
+     * del socio en lugar de su ID. Los resultados se ordenan cronológicamente por año y mes.
+     * </p>
+     */
     public void cuotasPendientes() {
-        // JOIN con socios para mostrar el nombre en vez del id_socio
-        // WHERE pagada = 0 filtra solo las no pagadas
-        // ORDER BY anio, mes las ordena cronológicamente
         String sql = "SELECT c.id, s.nombre AS socio, c.mes, c.anio, c.importe " +
                 "FROM cuotas c " +
                 "JOIN socios s ON c.id_socio = s.id " +
@@ -89,6 +119,12 @@ public class CuotaDAO {
         }
     }
 
+    /**
+     * Recupera el historial de cuotas de un socio concreto, ordenado cronológicamente.
+     *
+     * @param idSocio identificador del socio
+     * @return lista con todas las cuotas del socio; vacía si no tiene ninguna
+     */
     public List<Cuota> historialCuotasSocio(int idSocio) {
         // Lista vacía donde meteremos las cuotas que traigamos de MySQL
         List<Cuota> lista = new ArrayList<>();
@@ -121,6 +157,19 @@ public class CuotaDAO {
         return lista;
     }
 
+    /**
+     * Devuelve el importe de la cuota más reciente de un socio.
+     * <p>
+     * Se usa en {@link controlador.InscripcionControlador} para determinar
+     * el plan del socio: 32 € → Plan Premium (inscripción gratis),
+     * 25 € → Plan Básico (extra de 8 € por actividad), 0 → sin cuota activa.
+     * Usa {@code ORDER BY anio DESC, mes DESC LIMIT 1} para traer solo
+     * la cuota más reciente.
+     * </p>
+     *
+     * @param idSocio identificador del socio
+     * @return importe de la última cuota, o {@code 0.0} si no tiene ninguna
+     */
     public double obtenerUltimaCuota(int idSocio) {
         // LIMIT 1 + ORDER BY anio DESC, mes DESC  lo que hace es devolver solo la cuota más reciente
         String sql = "SELECT importe FROM cuotas WHERE id_socio = ? " +

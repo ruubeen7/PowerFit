@@ -4,8 +4,32 @@ import dto.Socio;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+
+/**
+ * DAO (Data Access Object) para la entidad {@link Socio}.
+ * <p>
+ * Implementa {@link Gestionable} lo que obliga a
+ * proporcionar los métodos {@code insertar()}, {@code listarTodos()} y
+ * {@code eliminar()}. Además ofrece {@code buscarPorId()} y
+ * {@code actualizar()} para completar el CRUD completo.
+ * Todas las operaciones usan {@link PreparedStatement} para evitar
+ * inyección SQL y cierran los recursos automáticamente al terminar.
+ * </p>
+ *
+ * @author Rubén Fernández
+ * @version 1.0
+ */
 // Implementa Gestionable<Socio>, que obliga a tener insertar(), listarTodos() y eliminar().
 public class SocioDAO implements Gestionable<Socio> {
+
+    /**
+     * Inserta un nuevo socio en la tabla {@code socios}.
+     * <p>
+     * El ID del objeto se ignora porque MySQL lo genera con AUTO_INCREMENT.
+     * </p>
+     *
+     * @param s objeto {@link Socio} con los datos a insertar
+     */
     @Override
     public void insertar(Socio s) {
         // Los ? son parámetros que se rellenan después.
@@ -29,6 +53,12 @@ public class SocioDAO implements Gestionable<Socio> {
             System.out.println("Error al insertar socio: " + e.getMessage());
         }
     }
+
+    /**
+     * Recupera todos los socios de la tabla {@code socios}.
+     *
+     * @return lista con todos los socios; vacía si no hay ninguno o si ocurre un error
+     */
     @Override
     public List<Socio> listarTodos() {
         // Lista vacía donde meteremos los socios que traigamos de MySQL
@@ -61,6 +91,12 @@ public class SocioDAO implements Gestionable<Socio> {
         return lista;
     }
 
+    /**
+     * Busca un socio por su identificador único.
+     *
+     * @param id identificador del socio a buscar
+     * @return el objeto {@link Socio} encontrado, o {@code null} si no existe
+     */
     public Socio buscarPorId(int id) {
         // Solo traemos el socio que tenga ese ID concreto
         String sql = "SELECT * FROM socios WHERE id = ?";
@@ -90,9 +126,18 @@ public class SocioDAO implements Gestionable<Socio> {
         // El controlador comprueba si es null para lanzar EntidadNoEncontradaException
         return null;
     }
+
+    /**
+     * Actualiza el teléfono, correo y dirección de un socio existente.
+     * <p>
+     * El {@code WHERE id=?} garantiza que solo se modifica el socio concreto;
+     * sin él se actualizarían TODOS los socios.
+     * </p>
+     *
+     * @param s objeto {@link Socio} con los nuevos datos (debe tener el ID correcto)
+     */
     public void actualizar(Socio s) {
         // SET primero con los valores nuevos, WHERE al final para añadirlos al socio correcto
-        // Sin el WHERE id=? se modificarían TODOS los socios a la vez
         String sql = "UPDATE socios SET nombre=?, telefono=?, correo=?, direccion=? WHERE id=?";
         try (Connection con = ConexionBD.getConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -110,6 +155,16 @@ public class SocioDAO implements Gestionable<Socio> {
             System.out.println("Error al actualizar socio: " + e.getMessage());
         }
     }
+
+    /**
+     * Elimina un socio de la tabla {@code socios} por su identificador.
+     * <p>
+     * El {@code ON DELETE CASCADE} de la BD borra automáticamente las
+     * inscripciones, cuotas y reservas asociadas a este socio.
+     * </p>
+     *
+     * @param id identificador del socio a eliminar
+     */
     @Override
     public void eliminar(int id) {
         // Solo necesitamos el ID para saber qué socio borrar
@@ -120,7 +175,6 @@ public class SocioDAO implements Gestionable<Socio> {
             ps.setInt(1, id);
             // executeUpdate también se usa para DELETE, igual que para INSERT y UPDATE
             ps.executeUpdate();
-            // El ON DELETE CASCADE de la BBDD borra automáticamente las inscripciones, cuotas y reservas de este socio
             System.out.println("Socio eliminado correctamente.");
 
         } catch (SQLException e) {

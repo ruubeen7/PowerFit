@@ -5,9 +5,30 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// Implementa Gestionable<Entrenador>, que obliga a tener insertar(), listarTodos() y eliminar().
+/**
+ * DAO (Data Access Object) para la entidad {@link Entrenador}.
+ * <p>
+ * Implementa {@link Gestionable} que obliga a
+ * proporcionar {@code insertar()}, {@code listarTodos()} y {@code eliminar()}.
+ *  Todas las operaciones usan {@link PreparedStatement} para evitar
+ *  inyección SQL y cierran los recursos automáticamente al terminar.
+ * </p>
+ *
+ * @author Rubén Fernández
+ * @version 1.0
+ */
 public class EntrenadorDAO implements Gestionable<Entrenador> {
 
+    /**
+     * Inserta un nuevo entrenador en la tabla {@code entrenadores}.
+     * <p>
+     * El ID del objeto se ignora; MySQL lo genera con AUTO_INCREMENT.
+     * Si el DNI ya existe (restricción {@code UNIQUE}), captura el error
+     * y lo muestra sin detener el programa.
+     * </p>
+     *
+     * @param e objeto {@link Entrenador} con los datos a insertar
+     */
     public void insertar(Entrenador e) {
         // Los ? son parámetros que se rellenan después.
         String sql = "INSERT INTO entrenadores (nombre, dni, telefono, correo, direccion, especialidad, anios_experiencia, fecha_incorporacion) VALUES (?,?,?,?,?,?,?,?)";
@@ -33,6 +54,11 @@ public class EntrenadorDAO implements Gestionable<Entrenador> {
         }
     }
 
+    /**
+     * Recupera todos los entrenadores de la tabla {@code entrenadores}.
+     *
+     * @return lista con todos los entrenadores; vacía si no hay ninguno o si ocurre un error
+     */
     public List<Entrenador> listarTodos() {
         // Lista vacía donde meteremos los entrenadores que traigamos de MySQL
         List<Entrenador> lista = new ArrayList<>();
@@ -66,6 +92,15 @@ public class EntrenadorDAO implements Gestionable<Entrenador> {
         return lista;
     }
 
+    /**
+     * Elimina un entrenador de la tabla {@code entrenadores} por su identificador.
+     * <p>
+     * El {@code ON DELETE SET NULL} de la BD deja las actividades de este
+     * entrenador intactas, poniendo su {@code id_entrenador} a NULL.
+     * </p>
+     *
+     * @param id identificador del entrenador a eliminar
+     */
     @Override
     public void eliminar(int id) {
         // Solo necesitamos el ID para saber qué entrenador borrar
@@ -76,8 +111,6 @@ public class EntrenadorDAO implements Gestionable<Entrenador> {
             ps.setInt(1, id);
             // executeUpdate también se usa para DELETE, igual que para INSERT y UPDATE
             ps.executeUpdate();
-            // El ON DELETE SET NULL de la BBDD deja las actividades de este entrenador
-            // sin borrar, solo pone su id_entrenador a NULL
             System.out.println("Entrenador eliminado correctamente.");
 
         } catch (SQLException e) {

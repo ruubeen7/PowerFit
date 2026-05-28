@@ -12,13 +12,34 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 
+/**
+ * Controlador para la gestión de inscripciones en actividades deportivas.
+ * <p>
+ * Coordina la lógica de negocio entre socios, actividades, entrenadores y
+ * cuotas para determinar el importe a cobrar según el plan del socio
+ * (Plan Premium = 0 €, Plan Básico = 8 € extra por actividad) y para
+ * verificar que no se supera el aforo máximo antes de registrar la inscripción.
+ * </p>
+ *
+ * @author Rubén Fernández
+ * @version 1.0
+ */
 public class InscripcionControlador {
+
     // El DAO es quien se conecta a MySQL. También incluimos el de socio, cuota y actividad porque se necesita consultar estas tablas.
     private InscripcionDAO inscripcionDAO = new InscripcionDAO();
     private CuotaDAO cuotaDAO = new CuotaDAO();
     private SocioDAO socioDAO = new SocioDAO();
     private ActividadDAO actividadDAO = new ActividadDAO();
 
+    /**
+     * Registra la inscripción de un socio en una actividad.
+     * @param idSocio          identificador del socio
+     * @param idActividad      identificador de la actividad
+     * @param idEntrenador     identificador del entrenador responsable
+     * @param mapaEntrenadores {@link HashMap} con los entrenadores cargados desde la BD,
+     *                         usado para validar sin hacer una consulta extra
+     */
     public void registrar(int idSocio, int idActividad, int idEntrenador,
                           HashMap<Integer, String> mapaEntrenadores) {
         try {
@@ -65,12 +86,19 @@ public class InscripcionControlador {
             System.out.println("ERROR: " + e.getMessage());
         }
     }
-    // Muestra por pantalla el historial de inscripciones de un socio
+
+    /**
+     * Muestra el historial completo de inscripciones de un socio.
+     * @param idSocio identificador del socio cuyo historial se consulta
+     */
     public void historial(int idSocio) {
         // Pasamos el ID al DAO, que ejecuta un SELECT con JOIN y lo muestra línea a línea
         inscripcionDAO.historialSocio(idSocio);
     }
-    // Obtiene todas las inscripciones de la BD y las muestra por pantalla
+
+    /**
+     * Lista todas las inscripciones registradas en la base de datos.
+     */
     public void listarTodas() {
         List<Inscripcion> lista = inscripcionDAO.listarTodas();
         // Si la lista está vacía avisamos, si no recorremos e imprimimos cada inscripción
@@ -78,8 +106,16 @@ public class InscripcionControlador {
         if (lista.isEmpty()) System.out.println("No hay inscripciones.");
         else lista.forEach(System.out::println);
     }
-    // Elimina una inscripción por su ID llamando al DAO. No se comprueba si existe o no porque no lo veo necesario,
-    // simplemente si no existe la BD no borrara nada.
+
+    /**
+     * Elimina una inscripción de la base de datos por su identificador.
+     * <p>
+     * No se comprueba si existe previamente: si el ID no existe,
+     * MySQL simplemente no borrará ninguna fila sin lanzar error.
+     * </p>
+     *
+     * @param id identificador de la inscripción a eliminar
+     */
     public void eliminar(int id) {
         inscripcionDAO.eliminar(id);
     }
