@@ -1,4 +1,5 @@
 package dao;
+import conexionBD.ConexionBD;
 import dto.Categoria;
 import Interfaces.Gestionable;
 import java.sql.*;

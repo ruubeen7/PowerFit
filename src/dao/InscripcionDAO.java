@@ -1,4 +1,5 @@
 package dao;
+import conexionBD.ConexionBD;
 import dto.Inscripcion;
 import java.sql.*;
 import java.util.ArrayList;

@@ -125,3 +125,8 @@ public class Persona {
                 " | Teléfono: " + telefono + " | Correo: " + correo;
     }
 }
+
+
+
+
+

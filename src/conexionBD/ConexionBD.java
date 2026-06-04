@@ -1,4 +1,4 @@
-package dao;
+package conexionBD;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -23,7 +23,7 @@ public class ConexionBD {
     private static final String CONTRASENA = "";
 
     /**
-     * Devuelve una nueva conexión JDBC con la base de datos {@code powerfit}.
+     * Devuelve una nueva conexión con la base de datos {@code powerfit}.
      * <p>
      * static: no hace falta crear un objeto ConexionBD para llamar a este método.
      *Simplemente hacer ConexionBD.getConexion() desde cualquier DAO.
@@ -41,3 +41,4 @@ public class ConexionBD {
         return DriverManager.getConnection(URL, USUARIO, CONTRASENA);
     }
 }
+

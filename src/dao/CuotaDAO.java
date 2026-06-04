@@ -1,4 +1,5 @@
 package dao;
+import conexionBD.ConexionBD;
 import dto.Cuota;
 import java.sql.*;
 import java.util.ArrayList;

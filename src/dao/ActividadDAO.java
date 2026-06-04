@@ -1,5 +1,6 @@
 package dao;
 import Interfaces.Gestionable;
+import conexionBD.ConexionBD;
 import dto.Actividad;
 import java.sql.*;
 import java.util.ArrayList;
